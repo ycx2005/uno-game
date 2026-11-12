@@ -111,4 +111,56 @@ class CardTest {
     void cardWithDifferentColourAndNumberIsNotPlayable() {
         assertFalse(Card.number(Color.BLUE, 3).canBePlayedOn(Card.number(Color.RED, 8), Color.RED));
     }
+
+    /** Partition "same symbol": an action card matches the same action of another colour. */
+    @Test
+    void actionWithTheSameSymbolIsPlayable() {
+        Card redSkip = Card.action(Color.RED, CardType.SKIP);
+
+        assertTrue(Card.action(Color.BLUE, CardType.SKIP).canBePlayedOn(redSkip, Color.RED));
+    }
+
+    /**
+     * White box: two different action cards both have NO_NUMBER, so comparing numbers alone would
+     * wrongly make them match.
+     */
+    @Test
+    void actionWithADifferentSymbolAndColourIsNotPlayable() {
+        Card redSkip = Card.action(Color.RED, CardType.SKIP);
+
+        assertFalse(Card.action(Color.BLUE, CardType.REVERSE).canBePlayedOn(redSkip, Color.RED));
+    }
+
+    /** Partition: a number card does not match an action card of another colour. */
+    @Test
+    void numberCardOnActionOfAnotherColourIsNotPlayable() {
+        Card redDrawTwo = Card.action(Color.RED, CardType.DRAW_TWO);
+
+        assertFalse(Card.number(Color.BLUE, 5).canBePlayedOn(redDrawTwo, Color.RED));
+    }
+
+    /** Partition "wild": both wild cards can be played whatever the active colour. */
+    @ParameterizedTest
+    @EnumSource(value = Color.class, names = {"WILD"}, mode = EnumSource.Mode.EXCLUDE)
+    void wildCardsArePlayableOnAnything(Color activeColor) {
+        Card top = Card.number(activeColor, 1);
+
+        assertTrue(Card.wild().canBePlayedOn(top, activeColor));
+        assertTrue(Card.wildDrawFour().canBePlayedOn(top, activeColor));
+    }
+
+    /** After a wild card only the declared colour matters, not the colour printed on the wild. */
+    @Test
+    void afterAWildOnlyTheDeclaredColourMatches() {
+        Card top = Card.wild();
+
+        assertTrue(Card.number(Color.GREEN, 4).canBePlayedOn(top, Color.GREEN));
+        assertFalse(Card.number(Color.RED, 4).canBePlayedOn(top, Color.GREEN));
+    }
+
+    /** Invalid input: a null top card is a programming error. */
+    @Test
+    void nullTopCardIsRejected() {
+        assertThrows(NullPointerException.class, () -> Card.wild().canBePlayedOn(null, Color.RED));
+    }
 }
