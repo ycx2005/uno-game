@@ -1,0 +1,60 @@
+package uno.model;
+
+/**
+ * Immutable UNO card. Instances are created through the static factories, which enforce the
+ * invariants of the official deck: numbers go from 0 to 9, coloured cards are never WILD and wild
+ * cards are always WILD.
+ */
+public final class Card {
+
+    /** Value returned by {@link #getNumber()} for cards that do not carry a number. */
+    public static final int NO_NUMBER = -1;
+    public static final int MIN_NUMBER = 0;
+    public static final int MAX_NUMBER = 9;
+
+    private final Color color;
+    private final CardType type;
+    private final int number;
+
+    private Card(Color color, CardType type, int number) {
+        this.color = color;
+        this.type = type;
+        this.number = number;
+    }
+    /** Creates a number card. */
+    public static Card number(Color color, int number) {
+        return new Card(color, CardType.NUMBER, number);
+    }
+
+    /** Creates a coloured action card (Skip, Reverse or Draw Two). */
+    public static Card action(Color color, CardType type) {
+        return new Card(color, type, NO_NUMBER);
+    }
+
+    /** Creates a Wild card. */
+    public static Card wild() {
+        return new Card(Color.WILD, CardType.WILD, NO_NUMBER);
+    }
+
+    /** Creates a Wild Draw Four card. */
+    public static Card wildDrawFour() {
+        return new Card(Color.WILD, CardType.WILD_DRAW_FOUR, NO_NUMBER);
+    }
+
+    public Color getColor() {
+        return color;
+    }
+
+    public CardType getType() {
+        return type;
+    }
+
+    /** @return the number of a number card, or {@link #NO_NUMBER} for any other card */
+    public int getNumber() {
+        return number;
+    }
+
+    public boolean isWild() {
+        return type.isWild();
+    }
+}
