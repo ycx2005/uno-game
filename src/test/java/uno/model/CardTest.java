@@ -91,4 +91,24 @@ class CardTest {
     void actionFactoryRejectsNullType() {
         assertThrows(IllegalArgumentException.class, () -> Card.action(Color.RED, null));
     }
+
+    // ----- canBePlayedOn --------------------------------------------------------------------------
+
+    /** Partition "same colour": a card of the active colour is playable whatever its number. */
+    @Test
+    void cardOfTheActiveColourIsPlayable() {
+        assertTrue(Card.number(Color.RED, 3).canBePlayedOn(Card.number(Color.RED, 8), Color.RED));
+    }
+
+    /** Partition "same number": a number card matching the top number is playable in any colour. */
+    @Test
+    void cardWithTheSameNumberIsPlayable() {
+        assertTrue(Card.number(Color.BLUE, 8).canBePlayedOn(Card.number(Color.RED, 8), Color.RED));
+    }
+
+    /** Partition "nothing matches": different colour and different number. */
+    @Test
+    void cardWithDifferentColourAndNumberIsNotPlayable() {
+        assertFalse(Card.number(Color.BLUE, 3).canBePlayedOn(Card.number(Color.RED, 8), Color.RED));
+    }
 }
