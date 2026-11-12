@@ -3,9 +3,11 @@ package uno.model;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -50,5 +52,43 @@ class CardTest {
         assertEquals(Color.WILD, Card.wildDrawFour().getColor());
         assertTrue(Card.wild().isWild());
         assertTrue(Card.wildDrawFour().isWild());
+    }
+
+    // ----- Factories: boundaries and invalid partitions ------------------------------------------
+
+    /** Boundary values: 0 and 9 are the limits of the valid number range. */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 9})
+    void numbersAtTheLimitsOfTheRangeAreAccepted(int number) {
+        assertEquals(number, Card.number(Color.GREEN, number).getNumber());
+    }
+
+    /** Boundary values (-1, 10) just outside the range, plus extreme values of the invalid partitions. */
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 10, Integer.MIN_VALUE, Integer.MAX_VALUE})
+    void numbersOutsideTheRangeAreRejected(int number) {
+        assertThrows(IllegalArgumentException.class, () -> Card.number(Color.GREEN, number));
+    }
+
+    /** Invalid partition: coloured cards cannot be WILD-coloured or have no colour. */
+    @Test
+    void colouredCardsRejectWildOrNullColour() {
+        assertThrows(IllegalArgumentException.class, () -> Card.number(Color.WILD, 5));
+        assertThrows(IllegalArgumentException.class, () -> Card.number(null, 5));
+        assertThrows(IllegalArgumentException.class, () -> Card.action(Color.WILD, CardType.SKIP));
+        assertThrows(IllegalArgumentException.class, () -> Card.action(null, CardType.SKIP));
+    }
+
+    /** Invalid partition: the action factory only accepts SKIP, REVERSE and DRAW_TWO. */
+    @ParameterizedTest
+    @EnumSource(value = CardType.class, names = {"NUMBER", "WILD", "WILD_DRAW_FOUR"})
+    void actionFactoryRejectsTypesThatAreNotColouredActions(CardType type) {
+        assertThrows(IllegalArgumentException.class, () -> Card.action(Color.RED, type));
+    }
+
+    /** Invalid partition: a null type is rejected. */
+    @Test
+    void actionFactoryRejectsNullType() {
+        assertThrows(IllegalArgumentException.class, () -> Card.action(Color.RED, null));
     }
 }
