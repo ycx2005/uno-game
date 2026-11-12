@@ -79,4 +79,11 @@ public final class Card {
     public boolean isWild() {
         return type.isWild();
     }
+
+    /**
+     * Tells whether this card can be played on {@code top} when {@code activeColor} is the colour in play.
+     */
+    public boolean canBePlayedOn(Card top, Color activeColor) {
+        return color == activeColor || number == top.number;
+    }
 }
