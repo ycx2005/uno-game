@@ -21,13 +21,29 @@ public final class Card {
         this.type = type;
         this.number = number;
     }
-    /** Creates a number card. */
+    /**
+     * Creates a number card.
+     *
+     * @throws IllegalArgumentException if the colour is null or WILD, or the number is not in 0..9
+     */
     public static Card number(Color color, int number) {
+        requireColoured(color);
+        if (number < MIN_NUMBER || number > MAX_NUMBER) {
+            throw new IllegalArgumentException("Card numbers go from 0 to 9, got " + number);
+        }
         return new Card(color, CardType.NUMBER, number);
     }
 
-    /** Creates a coloured action card (Skip, Reverse or Draw Two). */
+    /**
+     * Creates a coloured action card (Skip, Reverse or Draw Two).
+     *
+     * @throws IllegalArgumentException if the colour is null or WILD, or the type is not a coloured action
+     */
     public static Card action(Color color, CardType type) {
+        requireColoured(color);
+        if (type == null || !type.isColoredAction()) {
+            throw new IllegalArgumentException("Not a coloured action type: " + type);
+        }
         return new Card(color, type, NO_NUMBER);
     }
 
@@ -39,6 +55,12 @@ public final class Card {
     /** Creates a Wild Draw Four card. */
     public static Card wildDrawFour() {
         return new Card(Color.WILD, CardType.WILD_DRAW_FOUR, NO_NUMBER);
+    }
+
+    private static void requireColoured(Color color) {
+        if (color == null || !color.isPlayable()) {
+            throw new IllegalArgumentException("A coloured card must be RED, YELLOW, GREEN or BLUE, got " + color);
+        }
     }
 
     public Color getColor() {

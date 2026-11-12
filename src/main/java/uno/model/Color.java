@@ -5,5 +5,13 @@ package uno.model;
  * game is always one of the four playable colours.
  */
 public enum Color {
-    RED, YELLOW, GREEN, BLUE, WILD
+    RED, YELLOW, GREEN, BLUE, WILD;
+
+    /**
+     * @return true for the four colours that coloured cards have and that a player may declare after
+     *         playing a wild card.
+     */
+    public boolean isPlayable() {
+        return this != WILD;
+    }
 }
