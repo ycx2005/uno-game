@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -162,5 +163,38 @@ class CardTest {
     @Test
     void nullTopCardIsRejected() {
         assertThrows(NullPointerException.class, () -> Card.wild().canBePlayedOn(null, Color.RED));
+    }
+
+    // ----- Value semantics ------------------------------------------------------------------------
+
+    /** Cards are values: two cards with the same colour, type and number are equal. */
+    @Test
+    void cardsWithTheSameValuesAreEqual() {
+        assertEquals(Card.number(Color.RED, 5), Card.number(Color.RED, 5));
+        assertEquals(Card.number(Color.RED, 5).hashCode(), Card.number(Color.RED, 5).hashCode());
+        assertEquals(Card.wild(), Card.wild());
+    }
+
+    /** Changing any single attribute gives a different card. */
+    @Test
+    void cardsThatDifferInOneAttributeAreNotEqual() {
+        Card red5 = Card.number(Color.RED, 5);
+
+        assertNotEquals(red5, Card.number(Color.BLUE, 5));
+        assertNotEquals(red5, Card.number(Color.RED, 6));
+        assertNotEquals(Card.action(Color.RED, CardType.SKIP), Card.action(Color.RED, CardType.REVERSE));
+        assertNotEquals(Card.wild(), Card.wildDrawFour());
+        assertNotEquals(red5, null);
+        assertNotEquals(red5, "RED 5");
+    }
+
+    /** One example of each kind of card, as shown in the terminal. */
+    @Test
+    void toStringIsReadable() {
+        assertEquals("RED 7", Card.number(Color.RED, 7).toString());
+        assertEquals("BLUE SKIP", Card.action(Color.BLUE, CardType.SKIP).toString());
+        assertEquals("GREEN DRAW TWO", Card.action(Color.GREEN, CardType.DRAW_TWO).toString());
+        assertEquals("WILD", Card.wild().toString());
+        assertEquals("WILD DRAW FOUR", Card.wildDrawFour().toString());
     }
 }
