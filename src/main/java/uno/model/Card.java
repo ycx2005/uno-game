@@ -1,5 +1,7 @@
 package uno.model;
 
+import java.util.Objects;
+
 /**
  * Immutable UNO card. Instances are created through the static factories, which enforce the
  * invariants of the official deck: numbers go from 0 to 9, coloured cards are never WILD and wild
@@ -81,9 +83,21 @@ public final class Card {
     }
 
     /**
-     * Tells whether this card can be played on {@code top} when {@code activeColor} is the colour in play.
+     * Official matching rule: a card can be played if it is wild, if it has the active colour, or if it
+     * has the same number (number cards) or the same symbol (action cards) as the top card.
+     *
+     * <p>The active colour is a separate argument because after a wild card it is the colour the player
+     * declared, not the colour of the top card.
      */
     public boolean canBePlayedOn(Card top, Color activeColor) {
-        return color == activeColor || number == top.number;
+        Objects.requireNonNull(top, "top");
+        if (isWild() || color == activeColor) {
+            return true;
+        }
+        if (type == CardType.NUMBER) {
+            // NO_NUMBER must never match: only compare numbers when both cards are number cards.
+            return top.type == CardType.NUMBER && number == top.number;
+        }
+        return type == top.type;
     }
 }
