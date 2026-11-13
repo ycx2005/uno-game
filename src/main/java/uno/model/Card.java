@@ -100,4 +100,31 @@ public final class Card {
         }
         return type == top.type;
     }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof Card)) {
+            return false;
+        }
+        Card card = (Card) other;
+        return number == card.number && color == card.color && type == card.type;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(color, type, number);
+    }
+
+    /** @return a readable name such as "RED 7", "BLUE DRAW TWO" or "WILD DRAW FOUR" */
+    @Override
+    public String toString() {
+        String symbol = type.name().replace('_', ' ');
+        if (type == CardType.NUMBER) {
+            return color + " " + number;
+        }
+        return isWild() ? symbol : color + " " + symbol;
+    }
 }
