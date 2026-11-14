@@ -2,6 +2,7 @@ package uno.model;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -13,6 +14,9 @@ import java.util.Objects;
  */
 public class Deck {
 
+    /** Number of cards in the official deck. */
+    public static final int STANDARD_SIZE = 108;
+
     private final List<Card> cards;
     /**
      * Creates a deck with the given cards; the first element is the top card. The list is copied, so
@@ -20,6 +24,29 @@ public class Deck {
      */
     public Deck(List<Card> cards) {
         this.cards = new ArrayList<>(Objects.requireNonNull(cards, "cards"));
+    }
+
+    /** Creates the official 108-card deck, unshuffled. */
+    public static Deck standard() {
+        List<Card> cards = new ArrayList<>(STANDARD_SIZE);
+        for (Color color : Color.values()) {
+            if (!color.isPlayable()) {
+                continue;
+            }
+            for (int copy = 0; copy < 2; copy++) {
+                for (int number = Card.MIN_NUMBER; number <= Card.MAX_NUMBER; number++) {
+                    cards.add(Card.number(color, number));
+                }
+            }
+            cards.add(Card.action(color, CardType.SKIP));
+            cards.add(Card.action(color, CardType.REVERSE));
+            cards.add(Card.action(color, CardType.DRAW_TWO));
+        }
+        for (int i = 0; i < 8; i++) {
+            cards.add(Card.wild());
+            cards.add(Card.wildDrawFour());
+        }
+        return new Deck(cards);
     }
 
     public int size() {
