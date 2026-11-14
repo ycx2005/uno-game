@@ -100,4 +100,11 @@ class DeckTest {
 
         assertEquals(GREEN_3, deck.draw());
     }
+
+    // ----- Standard deck --------------------------------------------------------------------------
+
+    @Test
+    void standardDeckHas108Cards() {
+        assertEquals(108, Deck.standard().size());
+    }
 }
