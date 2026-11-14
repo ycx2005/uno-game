@@ -26,23 +26,27 @@ public class Deck {
         this.cards = new ArrayList<>(Objects.requireNonNull(cards, "cards"));
     }
 
-    /** Creates the official 108-card deck, unshuffled. */
+    /**
+     * Creates the official 108-card deck, unshuffled: for each colour one 0, two of each number 1-9
+     * and two of each action card (25 cards x 4 colours), plus four Wild and four Wild Draw Four.
+     */
     public static Deck standard() {
         List<Card> cards = new ArrayList<>(STANDARD_SIZE);
         for (Color color : Color.values()) {
             if (!color.isPlayable()) {
                 continue;
             }
+            cards.add(Card.number(color, 0));
             for (int copy = 0; copy < 2; copy++) {
-                for (int number = Card.MIN_NUMBER; number <= Card.MAX_NUMBER; number++) {
+                for (int number = 1; number <= Card.MAX_NUMBER; number++) {
                     cards.add(Card.number(color, number));
                 }
+                cards.add(Card.action(color, CardType.SKIP));
+                cards.add(Card.action(color, CardType.REVERSE));
+                cards.add(Card.action(color, CardType.DRAW_TWO));
             }
-            cards.add(Card.action(color, CardType.SKIP));
-            cards.add(Card.action(color, CardType.REVERSE));
-            cards.add(Card.action(color, CardType.DRAW_TWO));
         }
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 4; i++) {
             cards.add(Card.wild());
             cards.add(Card.wildDrawFour());
         }
@@ -77,5 +81,10 @@ public class Deck {
     /** Reorders the deck with the given strategy (injected so that tests can control the order). */
     public void shuffle(Shuffler shuffler) {
         Objects.requireNonNull(shuffler, "shuffler").shuffle(cards);
+    }
+
+    /** @return a read-only view of the cards, top first */
+    public List<Card> cards() {
+        return Collections.unmodifiableList(cards);
     }
 }
