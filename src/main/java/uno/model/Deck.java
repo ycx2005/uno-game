@@ -1,6 +1,7 @@
 package uno.model;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,8 +30,25 @@ public class Deck {
         return cards.isEmpty();
     }
 
-    /** Removes and returns the top card. */
+    /**
+     * Removes and returns the top card.
+     *
+     * @throws IllegalStateException if the deck is empty
+     */
     public Card draw() {
+        if (cards.isEmpty()) {
+            throw new IllegalStateException("The draw pile is empty");
+        }
         return cards.remove(0);
+    }
+
+    /** Puts the given cards at the bottom of the deck, keeping their order. */
+    public void addToBottom(Collection<Card> more) {
+        cards.addAll(Objects.requireNonNull(more, "more"));
+    }
+
+    /** Reorders the deck with the given strategy (injected so that tests can control the order). */
+    public void shuffle(Shuffler shuffler) {
+        Objects.requireNonNull(shuffler, "shuffler").shuffle(cards);
     }
 }
