@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -106,5 +108,48 @@ class DeckTest {
     @Test
     void standardDeckHas108Cards() {
         assertEquals(108, Deck.standard().size());
+    }
+
+    /** For each colour (equivalence class): one 0 and two of each number from 1 to 9. */
+    @ParameterizedTest
+    @EnumSource(value = Color.class, names = {"WILD"}, mode = EnumSource.Mode.EXCLUDE)
+    void standardDeckHasOneZeroAndTwoOfEachOtherNumberPerColour(Color color) {
+        Deck deck = Deck.standard();
+
+        assertEquals(1, count(deck, Card.number(color, 0)));
+        for (int number = 1; number <= 9; number++) {
+            assertEquals(2, count(deck, Card.number(color, number)), color + " " + number);
+        }
+    }
+
+    /** For each colour: two Skip, two Reverse and two Draw Two. */
+    @ParameterizedTest
+    @EnumSource(value = Color.class, names = {"WILD"}, mode = EnumSource.Mode.EXCLUDE)
+    void standardDeckHasTwoOfEachActionPerColour(Color color) {
+        Deck deck = Deck.standard();
+
+        assertEquals(2, count(deck, Card.action(color, CardType.SKIP)));
+        assertEquals(2, count(deck, Card.action(color, CardType.REVERSE)));
+        assertEquals(2, count(deck, Card.action(color, CardType.DRAW_TWO)));
+    }
+
+    @Test
+    void standardDeckHasFourOfEachWild() {
+        Deck deck = Deck.standard();
+
+        assertEquals(4, count(deck, Card.wild()));
+        assertEquals(4, count(deck, Card.wildDrawFour()));
+    }
+
+    /** The view returned by cards() cannot be used to modify the deck. */
+    @Test
+    void cardsViewIsReadOnly() {
+        Deck deck = new Deck(List.of(RED_1));
+
+        assertThrows(UnsupportedOperationException.class, () -> deck.cards().clear());
+    }
+
+    private static int count(Deck deck, Card card) {
+        return (int) deck.cards().stream().filter(card::equals).count();
     }
 }
