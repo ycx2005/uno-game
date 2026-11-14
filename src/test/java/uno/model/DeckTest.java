@@ -1,13 +1,17 @@
 package uno.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /** Unit tests for {@link Deck}. */
 class DeckTest {
@@ -45,5 +49,55 @@ class DeckTest {
         source.clear();
 
         assertEquals(1, deck.size());
+    }
+
+    /** Boundary: drawing from an empty deck is an error (it never returns null). */
+    @Test
+    void drawingFromAnEmptyDeckThrows() {
+        Deck deck = new Deck(List.of());
+
+        assertThrows(IllegalStateException.class, deck::draw);
+    }
+
+    /** Boundary: drawing the last card leaves the deck empty. */
+    @Test
+    void drawingTheLastCardEmptiesTheDeck() {
+        Deck deck = new Deck(List.of(RED_1));
+
+        deck.draw();
+
+        assertTrue(deck.isEmpty());
+    }
+
+    @Test
+    void addToBottomPutsCardsUnderTheExistingOnes() {
+        Deck deck = new Deck(List.of(RED_1));
+
+        deck.addToBottom(List.of(BLUE_2, GREEN_3));
+
+        assertEquals(RED_1, deck.draw());
+        assertEquals(BLUE_2, deck.draw());
+        assertEquals(GREEN_3, deck.draw());
+    }
+
+    /** Mock object: shuffling is delegated to the injected Shuffler. */
+    @Test
+    void shuffleDelegatesToTheShuffler() {
+        Shuffler shuffler = mock(Shuffler.class);
+        Deck deck = new Deck(List.of(RED_1, BLUE_2));
+
+        deck.shuffle(shuffler);
+
+        verify(shuffler).shuffle(anyList());
+    }
+
+    /** Fake object (lambda): the deck keeps whatever order the shuffler produces. */
+    @Test
+    void shuffleUsesTheOrderProducedByTheShuffler() {
+        Deck deck = new Deck(List.of(RED_1, BLUE_2, GREEN_3));
+
+        deck.shuffle(Collections::reverse);
+
+        assertEquals(GREEN_3, deck.draw());
     }
 }
