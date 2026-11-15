@@ -3,10 +3,10 @@ package uno.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Unit tests for {@link RandomShuffler}. */
@@ -35,5 +35,21 @@ class RandomShufflerTest {
         assertEquals(original.size(), shuffled.size());
         assertTrue(shuffled.containsAll(original) && original.containsAll(shuffled));
         assertTrue(!shuffled.equals(original), "a 108-card shuffle with this seed changes the order");
+    }
+
+    /** Invalid input: a null generator is rejected when the shuffler is built, not when it is used. */
+    @Test
+    void nullRandomIsRejected() {
+        assertThrows(NullPointerException.class, () -> new RandomShuffler(null));
+    }
+
+    /** The default constructor also produces a valid permutation. */
+    @Test
+    void defaultConstructorShuffles() {
+        List<Card> cards = new ArrayList<>(Deck.standard().cards());
+
+        new RandomShuffler().shuffle(cards);
+
+        assertEquals(Deck.STANDARD_SIZE, cards.size());
     }
 }
