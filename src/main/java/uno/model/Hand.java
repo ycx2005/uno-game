@@ -1,7 +1,9 @@
 package uno.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /** Cards held by a player, in the order they were received. Positions are 0-based. */
 public class Hand {
@@ -29,7 +31,18 @@ public class Hand {
         return cards.isEmpty();
     }
 
+    /** @return a read-only view of the cards in the hand */
     public List<Card> cards() {
-        return cards;
+        return Collections.unmodifiableList(cards);
+    }
+
+    /** @return true if at least one card can be played on {@code top} (O(n)) */
+    public boolean hasPlayableCard(Card top, Color activeColor) {
+        return cards.stream().anyMatch(card -> card.canBePlayedOn(top, activeColor));
+    }
+
+    /** @return true if the hand holds a card of the given colour */
+    public boolean hasCardOfColor(Color color) {
+        return cards.stream().anyMatch(card -> card.getColor() == color);
     }
 }
