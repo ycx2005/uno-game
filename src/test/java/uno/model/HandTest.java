@@ -1,5 +1,6 @@
 package uno.model;
 
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,5 +74,46 @@ class HandTest {
 
         assertThrows(IndexOutOfBoundsException.class, () -> hand.removeAt(index));
         assertThrows(IndexOutOfBoundsException.class, () -> hand.get(index));
+    }
+
+    /** Encapsulation: callers cannot change the hand through the list returned by cards(). */
+    @Test
+    void cardsViewIsReadOnly() {
+        hand.add(RED_1);
+
+        assertThrows(UnsupportedOperationException.class, () -> hand.cards().add(BLUE_2));
+        assertEquals(List.of(RED_1), hand.cards());
+    }
+
+    /** Partition: at least one card matches the top card. */
+    @Test
+    void hasPlayableCardWhenOneCardMatches() {
+        hand.add(BLUE_2);
+        hand.add(RED_1);
+
+        assertTrue(hand.hasPlayableCard(Card.number(Color.RED, 9), Color.RED));
+    }
+
+    /** Partition: no card matches the top card. */
+    @Test
+    void hasNoPlayableCardWhenNothingMatches() {
+        hand.add(BLUE_2);
+        hand.add(GREEN_3);
+
+        assertFalse(hand.hasPlayableCard(Card.number(Color.RED, 9), Color.RED));
+    }
+
+    /** Boundary: an empty hand has no playable card. */
+    @Test
+    void emptyHandHasNoPlayableCard() {
+        assertFalse(hand.hasPlayableCard(Card.number(Color.RED, 9), Color.RED));
+    }
+
+    @Test
+    void hasCardOfColorDetectsTheColour() {
+        hand.add(BLUE_2);
+
+        assertTrue(hand.hasCardOfColor(Color.BLUE));
+        assertFalse(hand.hasCardOfColor(Color.RED));
     }
 }
