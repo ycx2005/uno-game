@@ -4,6 +4,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -115,5 +116,30 @@ class HandTest {
 
         assertTrue(hand.hasCardOfColor(Color.BLUE));
         assertFalse(hand.hasCardOfColor(Color.RED));
+    }
+
+    /** Wild cards do not count as a colour (needed for the Wild Draw Four rule). */
+    @ParameterizedTest
+    @EnumSource(value = Color.class, names = {"WILD"}, mode = EnumSource.Mode.EXCLUDE)
+    void wildCardsDoNotCountAsAnyColour(Color color) {
+        hand.add(Card.wild());
+        hand.add(Card.wildDrawFour());
+
+        assertFalse(hand.hasCardOfColor(color));
+    }
+
+    /** Invalid partition: WILD and null are not colours a player can be asked to match. */
+    @Test
+    void hasCardOfColorRejectsWildAndNull() {
+        hand.add(Card.wild());
+
+        assertThrows(IllegalArgumentException.class, () -> hand.hasCardOfColor(Color.WILD));
+        assertThrows(IllegalArgumentException.class, () -> hand.hasCardOfColor(null));
+    }
+
+    /** Invalid input: null cards cannot be added. */
+    @Test
+    void addingNullIsRejected() {
+        assertThrows(NullPointerException.class, () -> hand.add(null));
     }
 }
