@@ -10,7 +10,7 @@ public class Hand {
 
     private final List<Card> cards = new ArrayList<>();
     public void add(Card card) {
-        cards.add(card);
+        cards.add(Objects.requireNonNull(card, "card"));
     }
 
     /** @throws IndexOutOfBoundsException if there is no card at {@code index} */
@@ -41,8 +41,17 @@ public class Hand {
         return cards.stream().anyMatch(card -> card.canBePlayedOn(top, activeColor));
     }
 
-    /** @return true if the hand holds a card of the given colour */
+    /**
+     * Used for the Wild Draw Four rule. Wild cards do not count as having a colour.
+     *
+     * @param color one of the four playable colours
+     * @return true if the hand holds a card of that colour (O(n))
+     * @throws IllegalArgumentException if {@code color} is null or WILD
+     */
     public boolean hasCardOfColor(Color color) {
+        if (color == null || !color.isPlayable()) {
+            throw new IllegalArgumentException("Expected RED, YELLOW, GREEN or BLUE, got " + color);
+        }
         return cards.stream().anyMatch(card -> card.getColor() == color);
     }
 }
