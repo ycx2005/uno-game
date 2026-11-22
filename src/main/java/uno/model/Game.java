@@ -113,6 +113,32 @@ public class Game {
         phase = GamePhase.PLAYING;
     }
 
+    /**
+     * The current player plays the card at {@code handIndex} (0-based). {@code chosenColor} is the colour
+     * declared for a wild card and is ignored for coloured cards.
+     *
+     * @throws IllegalMoveException if the move breaks a rule; the game is not changed in that case
+     */
+    public void playCard(int handIndex, Color chosenColor) {
+        requirePhase(GamePhase.PLAYING);
+        Player player = currentPlayer();
+        Hand hand = player.getHand();
+        if (handIndex < 0 || handIndex >= hand.size()) {
+            throw new IllegalMoveException("There is no card at position " + (handIndex + 1));
+        }
+        Card card = hand.get(handIndex);
+        if (!card.canBePlayedOn(getTopCard(), activeColor)) {
+            throw new IllegalMoveException(card + " cannot be played on " + getTopCard()
+                    + " (active colour " + activeColor + ")");
+        }
+
+        // All checks passed: from here on the state changes.
+        hand.removeAt(handIndex);
+        discardPile.place(card);
+        activeColor = card.getColor();
+        advanceTurn();
+    }
+
     private List<Card> drawCards(Player player, int count) {
         List<Card> drawn = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
