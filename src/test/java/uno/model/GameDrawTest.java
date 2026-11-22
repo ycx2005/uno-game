@@ -2,12 +2,15 @@ package uno.model;
 
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static uno.model.TestDecks.dealing;
 import static uno.model.TestDecks.hand;
 
@@ -95,5 +98,59 @@ class GameDrawTest {
         Game game = new Game(alice, bob, dealing(aliceHand, hand(), RED_5, drawPile), shuffler);
         game.start();
         return game;
+    }
+
+    // ----- Rules after drawing -------------------------------------------------------------------
+
+    /** Official rule: after drawing, only the drawn card may be played. */
+    @Test
+    void onlyTheDrawnCardCanBePlayedAfterDrawing() {
+        Game game = startWith(hand(RED_3), List.of(RED_2));
+        game.drawCard();
+
+        assertThrows(IllegalMoveException.class, () -> game.playCard(0, null));
+        assertEquals(RED_5, game.getTopCard());
+    }
+
+    @Test
+    void cannotDrawTwiceInTheSameTurn() {
+        Game game = startWith(hand(), List.of(RED_2, BLUE_1));
+        game.drawCard();
+
+        assertThrows(IllegalMoveException.class, game::drawCard);
+    }
+
+    @Test
+    void passIsOnlyAllowedAfterDrawingAPlayableCard() {
+        Game game = startWith(hand(), List.of(RED_2));
+
+        assertThrows(IllegalMoveException.class, game::pass);
+    }
+
+    // ----- Empty draw pile (white box: refill branch of drawCards) ----------------------------------
+
+    /** Official rule: the discard pile except its top card is shuffled into a new draw pile. */
+    @Test
+    void emptyDrawPileIsRefilledFromTheDiscardPile() {
+        Game game = startWith(hand(RED_3), List.of());
+        game.playCard(0, null);                 // discard pile: RED 5, RED 3 (top)
+
+        game.drawCard();                        // Bob draws from the recycled pile
+
+        assertEquals(RED_5, bob.getHand().get(7));
+        assertEquals(RED_3, game.getTopCard());
+        assertEquals(0, game.getDrawPileSize());
+        verify(shuffler, times(2)).shuffle(anyList());   // once at start, once to refill
+    }
+
+    /** Boundary: no cards left anywhere. Nothing is drawn and the turn passes. */
+    @Test
+    void drawingWhenNoCardsAreLeftAnywherePassesTheTurn() {
+        Game game = startWith(hand(), List.of());
+
+        assertEquals(Optional.empty(), game.drawCard());
+
+        assertEquals(7, alice.getHand().size());
+        assertSame(bob, game.getCurrentPlayer());
     }
 }
