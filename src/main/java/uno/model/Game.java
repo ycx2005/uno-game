@@ -131,12 +131,24 @@ public class Game {
             throw new IllegalMoveException(card + " cannot be played on " + getTopCard()
                     + " (active colour " + activeColor + ")");
         }
+        if (card.isWild()) {
+            requireDeclarableColour(chosenColor);
+        }
 
         // All checks passed: from here on the state changes.
         hand.removeAt(handIndex);
         discardPile.place(card);
-        activeColor = card.getColor();
-        advanceTurn();
+        activeColor = card.isWild() ? chosenColor : card.getColor();
+        applyEffect(card);
+    }
+
+    private void applyEffect(Card card) {
+        switch (card.getType()) {
+            // Two players: the opponent loses the turn, so the same player plays again.
+            case SKIP, REVERSE -> { }
+            case DRAW_TWO -> drawCards(opponent(), DRAW_TWO_PENALTY);
+            default -> advanceTurn();
+        }
     }
 
     private List<Card> drawCards(Player player, int count) {
