@@ -4,7 +4,8 @@ package uno.model;
 public enum GamePhase {
     NOT_STARTED("the game has not started yet"),
     AWAITING_INITIAL_COLOR("the first player must choose the colour of the starting Wild"),
-    PLAYING("the current player must play or draw a card");
+    PLAYING("the current player must play or draw a card"),
+    AWAITING_DRAWN_CARD_DECISION("the current player must play the card they drew or pass");
 
     private final String description;
 

@@ -3,6 +3,7 @@ package uno.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A two-player UNO round with the official rules.
@@ -120,7 +121,7 @@ public class Game {
      * @throws IllegalMoveException if the move breaks a rule; the game is not changed in that case
      */
     public void playCard(int handIndex, Color chosenColor) {
-        requirePhase(GamePhase.PLAYING);
+        requirePhase(GamePhase.PLAYING, GamePhase.AWAITING_DRAWN_CARD_DECISION);
         Player player = currentPlayer();
         Hand hand = player.getHand();
         if (handIndex < 0 || handIndex >= hand.size()) {
@@ -139,6 +140,7 @@ public class Game {
         hand.removeAt(handIndex);
         discardPile.place(card);
         activeColor = card.isWild() ? chosenColor : card.getColor();
+        phase = GamePhase.PLAYING;
         applyEffect(card);
     }
 
@@ -149,6 +151,31 @@ public class Game {
             case DRAW_TWO -> drawCards(opponent(), DRAW_TWO_PENALTY);
             default -> advanceTurn();
         }
+    }
+
+    /**
+     * The current player draws one card. If it can be played the player decides whether to play it
+     * ({@link #playCard}) or keep it ({@link #pass()}); otherwise the turn passes.
+     * Official rule: drawing is allowed even when the player has a playable card.
+     *
+     * @return the drawn card
+     */
+    public Optional<Card> drawCard() {
+        requirePhase(GamePhase.PLAYING);
+        Card card = drawCards(currentPlayer(), 1).get(0);
+        if (card.canBePlayedOn(getTopCard(), activeColor)) {
+            phase = GamePhase.AWAITING_DRAWN_CARD_DECISION;
+        } else {
+            advanceTurn();
+        }
+        return Optional.of(card);
+    }
+
+    /** After drawing a playable card, the player keeps it and the turn passes. */
+    public void pass() {
+        requirePhase(GamePhase.AWAITING_DRAWN_CARD_DECISION);
+        phase = GamePhase.PLAYING;
+        advanceTurn();
     }
 
     private List<Card> drawCards(Player player, int count) {
