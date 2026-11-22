@@ -3,6 +3,7 @@ package uno.model;
 /** States of a {@link Game}. Each public action of the game is only allowed in some phases. */
 public enum GamePhase {
     NOT_STARTED("the game has not started yet"),
+    AWAITING_INITIAL_COLOR("the first player must choose the colour of the starting Wild"),
     PLAYING("the current player must play or draw a card");
 
     private final String description;

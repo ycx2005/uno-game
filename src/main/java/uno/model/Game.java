@@ -1,5 +1,6 @@
 package uno.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -16,6 +17,7 @@ import java.util.Objects;
 public class Game {
 
     public static final int INITIAL_HAND_SIZE = 7;
+    public static final int DRAW_TWO_PENALTY = 2;
 
     private final List<Player> players;
     private final Deck deck;
@@ -32,15 +34,29 @@ public class Game {
      * @param second   the other player
      * @param deck     draw pile (normally {@link Deck#standard()})
      * @param shuffler shuffling strategy (injected to make tests deterministic)
+     * @throws IllegalArgumentException if both arguments are the same player
      */
     public Game(Player first, Player second, Deck deck, Shuffler shuffler) {
-        this.players = List.of(Objects.requireNonNull(first, "first"), Objects.requireNonNull(second, "second"));
+        Objects.requireNonNull(first, "first");
+        Objects.requireNonNull(second, "second");
+        if (first == second) {
+            throw new IllegalArgumentException("A game needs two different players");
+        }
+        this.players = List.of(first, second);
         this.deck = Objects.requireNonNull(deck, "deck");
         this.shuffler = Objects.requireNonNull(shuffler, "shuffler");
     }
 
-    /** Shuffles the deck, deals seven cards to each player and flips the first card. */
+    /**
+     * Shuffles the deck, deals seven cards to each player (one at a time, alternating) and flips the
+     * first card, applying the official rules for the first card.
+     *
+     * @throws IllegalStateException if the game has already started
+     */
     public void start() {
+        if (phase != GamePhase.NOT_STARTED) {
+            throw new IllegalStateException("The game has already started");
+        }
         deck.shuffle(shuffler);
         for (int round = 0; round < INITIAL_HAND_SIZE; round++) {
             for (Player player : players) {
@@ -48,10 +64,63 @@ public class Game {
             }
         }
         currentIndex = 0;
-        Card starter = deck.draw();
+        Card starter = flipStarter();
         discardPile.place(starter);
         activeColor = starter.getColor();
         phase = GamePhase.PLAYING;
+        applyStarterEffect(starter);
+    }
+
+    /**
+     * Official rule: a Wild Draw Four cannot be the first card. It goes back into the deck, the deck is
+     * reshuffled and another card is flipped.
+     */
+    private Card flipStarter() {
+        Card starter = deck.draw();
+        int attempts = 0;
+        while (starter.getType() == CardType.WILD_DRAW_FOUR) {
+            // Guard against an endless loop with a deck made only of Wild Draw Four cards.
+            if (++attempts > deck.size()) {
+                throw new IllegalStateException("The deck only contains Wild Draw Four cards");
+            }
+            deck.addToBottom(List.of(starter));
+            deck.shuffle(shuffler);
+            starter = deck.draw();
+        }
+        return starter;
+    }
+
+    /** Official first-card rules, adapted to two players. */
+    private void applyStarterEffect(Card starter) {
+        switch (starter.getType()) {
+            case WILD -> phase = GamePhase.AWAITING_INITIAL_COLOR;
+            case SKIP, REVERSE -> advanceTurn();
+            case DRAW_TWO -> {
+                drawCards(currentPlayer(), DRAW_TWO_PENALTY);
+                advanceTurn();
+            }
+            default -> {
+                // A number card has no effect.
+            }
+        }
+    }
+
+    /** When the first card is a Wild, the first player declares the colour before playing. */
+    public void chooseInitialColor(Color color) {
+        requirePhase(GamePhase.AWAITING_INITIAL_COLOR);
+        requireDeclarableColour(color);
+        activeColor = color;
+        phase = GamePhase.PLAYING;
+    }
+
+    private List<Card> drawCards(Player player, int count) {
+        List<Card> drawn = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            Card card = deck.draw();
+            player.getHand().add(card);
+            drawn.add(card);
+        }
+        return drawn;
     }
 
     public GamePhase getPhase() {
@@ -89,5 +158,24 @@ public class Game {
 
     private Player opponent() {
         return players.get(1 - currentIndex);
+    }
+
+    private void advanceTurn() {
+        currentIndex = 1 - currentIndex;
+    }
+
+    private void requirePhase(GamePhase... allowed) {
+        for (GamePhase candidate : allowed) {
+            if (phase == candidate) {
+                return;
+            }
+        }
+        throw new IllegalMoveException("Not allowed now: " + phase.getDescription());
+    }
+
+    private static void requireDeclarableColour(Color color) {
+        if (color == null || !color.isPlayable()) {
+            throw new IllegalMoveException("Choose red, yellow, green or blue for the wild card");
+        }
     }
 }
