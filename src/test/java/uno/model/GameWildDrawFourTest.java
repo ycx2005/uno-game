@@ -1,12 +1,12 @@
 package uno.model;
 
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static uno.model.TestDecks.dealing;
 import static uno.model.TestDecks.filler;
@@ -81,5 +81,55 @@ class GameWildDrawFourTest {
         Game game = new Game(alice, bob, dealing(aliceHand, hand(), RED_5, filler(20)), cards -> { });
         game.start();
         return game;
+    }
+
+    // ----- Phase restrictions ------------------------------------------------------------------
+
+    @Test
+    void whileTheDecisionIsPendingOnlyChallengeOrAcceptAreAllowed() {
+        Game game = startWith(hand(WILD_DRAW_FOUR, BLUE_1));
+        game.playCard(0, Color.GREEN);
+
+        assertThrows(IllegalMoveException.class, () -> game.playCard(0, null));
+        assertThrows(IllegalMoveException.class, game::drawCard);
+        assertThrows(IllegalMoveException.class, game::pass);
+    }
+
+    @Test
+    void challengeAndAcceptAreOnlyAllowedAfterAWildDrawFour() {
+        Game game = startWith(hand(WILD_DRAW_FOUR, BLUE_1));
+
+        assertThrows(IllegalMoveException.class, game::challengeWildDrawFour);
+        assertThrows(IllegalMoveException.class, game::acceptWildDrawFour);
+    }
+
+    // ----- Legality: only the active colour counts ------------------------------------------------
+
+    /** Partition: a card with the same number but another colour does not make it illegal. */
+    @Test
+    void holdingACardWithTheSameNumberKeepsItLegal() {
+        Game game = startWith(hand(WILD_DRAW_FOUR, Card.number(Color.BLUE, 5)));
+        game.playCard(0, Color.GREEN);
+
+        assertFalse(game.challengeWildDrawFour());
+        assertEquals(13, bob.getHand().size());
+    }
+
+    /** Partition: holding another wild card does not make it illegal. */
+    @Test
+    void holdingAnotherWildKeepsItLegal() {
+        Game game = startWith(hand(WILD_DRAW_FOUR, Card.wild()));
+        game.playCard(0, Color.GREEN);
+
+        assertFalse(game.challengeWildDrawFour());
+    }
+
+    /** Partition: an action card of the active colour makes it illegal. */
+    @Test
+    void holdingAnActionCardOfTheActiveColourMakesItIllegal() {
+        Game game = startWith(hand(WILD_DRAW_FOUR, Card.action(Color.RED, CardType.SKIP)));
+        game.playCard(0, Color.GREEN);
+
+        assertTrue(game.challengeWildDrawFour());
     }
 }
