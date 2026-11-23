@@ -127,6 +127,9 @@ public class Game {
         if (handIndex < 0 || handIndex >= hand.size()) {
             throw new IllegalMoveException("There is no card at position " + (handIndex + 1));
         }
+        if (phase == GamePhase.AWAITING_DRAWN_CARD_DECISION && handIndex != hand.size() - 1) {
+            throw new IllegalMoveException("After drawing you can only play the card you drew");
+        }
         Card card = hand.get(handIndex);
         if (!card.canBePlayedOn(getTopCard(), activeColor)) {
             throw new IllegalMoveException(card + " cannot be played on " + getTopCard()
@@ -158,11 +161,17 @@ public class Game {
      * ({@link #playCard}) or keep it ({@link #pass()}); otherwise the turn passes.
      * Official rule: drawing is allowed even when the player has a playable card.
      *
-     * @return the drawn card
+     * @return the drawn card, or empty if there are no cards left anywhere (the turn then passes)
      */
     public Optional<Card> drawCard() {
         requirePhase(GamePhase.PLAYING);
-        Card card = drawCards(currentPlayer(), 1).get(0);
+        Player player = currentPlayer();
+        List<Card> drawn = drawCards(player, 1);
+        if (drawn.isEmpty()) {
+            advanceTurn();
+            return Optional.empty();
+        }
+        Card card = drawn.get(0);
         if (card.canBePlayedOn(getTopCard(), activeColor)) {
             phase = GamePhase.AWAITING_DRAWN_CARD_DECISION;
         } else {
@@ -178,14 +187,33 @@ public class Game {
         advanceTurn();
     }
 
+    /**
+     * Draws up to {@code count} cards for {@code player}. When the draw pile runs out, the discard pile
+     * except its top card is shuffled into a new draw pile (official rule). If every card is in a hand,
+     * fewer cards are drawn.
+     */
     private List<Card> drawCards(Player player, int count) {
         List<Card> drawn = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
+            if (deck.isEmpty()) {
+                refillDrawPile();
+            }
+            if (deck.isEmpty()) {
+                break;
+            }
             Card card = deck.draw();
             player.getHand().add(card);
             drawn.add(card);
         }
         return drawn;
+    }
+
+    private void refillDrawPile() {
+        List<Card> recycled = discardPile.takeAllButTop();
+        if (!recycled.isEmpty()) {
+            deck.addToBottom(recycled);
+            deck.shuffle(shuffler);
+        }
     }
 
     public GamePhase getPhase() {
