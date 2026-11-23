@@ -143,11 +143,12 @@ public class Game {
         if (card.isWild()) {
             requireDeclarableColour(chosenColor);
         }
+        // Official rule: Wild Draw Four is only legal without a card of the active colour. It must be
+        // checked before the card leaves the hand. Illegal plays are allowed but can be challenged.
+        boolean legalWildDrawFour = card.getType() != CardType.WILD_DRAW_FOUR || !hand.hasCardOfColor(activeColor);
 
         // All checks passed: from here on the state changes.
         hand.removeAt(handIndex);
-        boolean legalWildDrawFour = card.getType() != CardType.WILD_DRAW_FOUR
-                || !hand.hasPlayableCard(getTopCard(), activeColor);
         discardPile.place(card);
         activeColor = card.isWild() ? chosenColor : card.getColor();
         phase = GamePhase.PLAYING;
