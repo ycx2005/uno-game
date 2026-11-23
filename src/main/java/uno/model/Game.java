@@ -22,6 +22,7 @@ public class Game {
     public static final int WILD_DRAW_FOUR_PENALTY = 4;
     /** A failed challenge costs the challenger the four cards plus two more. */
     public static final int FAILED_CHALLENGE_PENALTY = 6;
+    public static final int UNO_PENALTY = 2;
 
     private final List<Player> players;
     private final Deck deck;
@@ -33,6 +34,8 @@ public class Game {
     private int currentIndex;
     /** Colour that the next card must match; differs from the top card after a wild. */
     private Color activeColor;
+    /** Player who reached one card without calling UNO and can still be caught, or null. */
+    private Player unoOffender;
     /** Whether the last Wild Draw Four was legal; only used while a challenge is pending. */
     private boolean lastWildDrawFourLegal;
     /**
@@ -152,6 +155,7 @@ public class Game {
         discardPile.place(card);
         activeColor = card.isWild() ? chosenColor : card.getColor();
         phase = GamePhase.PLAYING;
+        registerUnoState(player);
         applyEffect(card, legalWildDrawFour);
     }
 
@@ -227,6 +231,33 @@ public class Game {
         phase = GamePhase.PLAYING;
         drawCards(target, WILD_DRAW_FOUR_PENALTY);
         advanceTurn();
+    }
+
+    /** The current player says UNO before playing their second-to-last card. */
+    public void callUno() {
+        currentPlayer().setSaidUno(true);
+    }
+
+    /** The opponent catches a player who reached one card without saying UNO: they draw two. */
+    public void catchUno() {
+        drawCards(unoOffender, UNO_PENALTY);
+        unoOffender = null;
+    }
+
+    public boolean isUnoCatchable() {
+        return unoOffender != null;
+    }
+
+    public Optional<Player> getUnoOffender() {
+        return Optional.ofNullable(unoOffender);
+    }
+
+    /** After a play: a player left with one card who did not say UNO can be caught. */
+    private void registerUnoState(Player player) {
+        if (player.getHand().size() == 1 && !player.hasSaidUno()) {
+            unoOffender = player;
+        }
+        player.setSaidUno(false);
     }
 
     /**
