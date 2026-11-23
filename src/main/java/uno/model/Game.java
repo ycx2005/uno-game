@@ -19,6 +19,9 @@ public class Game {
 
     public static final int INITIAL_HAND_SIZE = 7;
     public static final int DRAW_TWO_PENALTY = 2;
+    public static final int WILD_DRAW_FOUR_PENALTY = 4;
+    /** A failed challenge costs the challenger the four cards plus two more. */
+    public static final int FAILED_CHALLENGE_PENALTY = 6;
 
     private final List<Player> players;
     private final Deck deck;
@@ -30,6 +33,8 @@ public class Game {
     private int currentIndex;
     /** Colour that the next card must match; differs from the top card after a wild. */
     private Color activeColor;
+    /** Whether the last Wild Draw Four was legal; only used while a challenge is pending. */
+    private boolean lastWildDrawFourLegal;
     /**
      * @param first    player who plays first
      * @param second   the other player
@@ -141,17 +146,24 @@ public class Game {
 
         // All checks passed: from here on the state changes.
         hand.removeAt(handIndex);
+        boolean legalWildDrawFour = card.getType() != CardType.WILD_DRAW_FOUR
+                || !hand.hasPlayableCard(getTopCard(), activeColor);
         discardPile.place(card);
         activeColor = card.isWild() ? chosenColor : card.getColor();
         phase = GamePhase.PLAYING;
-        applyEffect(card);
+        applyEffect(card, legalWildDrawFour);
     }
 
-    private void applyEffect(Card card) {
+    private void applyEffect(Card card, boolean legalWildDrawFour) {
         switch (card.getType()) {
             // Two players: the opponent loses the turn, so the same player plays again.
             case SKIP, REVERSE -> { }
             case DRAW_TWO -> drawCards(opponent(), DRAW_TWO_PENALTY);
+            case WILD_DRAW_FOUR -> {
+                lastWildDrawFourLegal = legalWildDrawFour;
+                advanceTurn();
+                phase = GamePhase.AWAITING_CHALLENGE_DECISION;
+            }
             default -> advanceTurn();
         }
     }
@@ -184,6 +196,35 @@ public class Game {
     public void pass() {
         requirePhase(GamePhase.AWAITING_DRAWN_CARD_DECISION);
         phase = GamePhase.PLAYING;
+        advanceTurn();
+    }
+
+    /**
+     * The player hit by a Wild Draw Four challenges it. If it was played illegally the offender draws
+     * four cards and the challenger plays normally; otherwise the challenger draws six and loses the turn.
+     *
+     * @return true if the challenge succeeded
+     */
+    public boolean challengeWildDrawFour() {
+        requirePhase(GamePhase.AWAITING_CHALLENGE_DECISION);
+        Player challenger = currentPlayer();
+        Player offender = opponent();
+        phase = GamePhase.PLAYING;
+        if (!lastWildDrawFourLegal) {
+            drawCards(offender, WILD_DRAW_FOUR_PENALTY);
+            return true;
+        }
+        drawCards(challenger, FAILED_CHALLENGE_PENALTY);
+        advanceTurn();
+        return false;
+    }
+
+    /** The player hit by a Wild Draw Four accepts it: draws four cards and loses the turn. */
+    public void acceptWildDrawFour() {
+        requirePhase(GamePhase.AWAITING_CHALLENGE_DECISION);
+        Player target = currentPlayer();
+        phase = GamePhase.PLAYING;
+        drawCards(target, WILD_DRAW_FOUR_PENALTY);
         advanceTurn();
     }
 
