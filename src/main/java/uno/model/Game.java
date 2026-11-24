@@ -151,6 +151,7 @@ public class Game {
         boolean legalWildDrawFour = card.getType() != CardType.WILD_DRAW_FOUR || !hand.hasCardOfColor(activeColor);
 
         // All checks passed: from here on the state changes.
+        closeUnoWindowIfOpponentActs(player);
         hand.removeAt(handIndex);
         discardPile.place(card);
         activeColor = card.isWild() ? chosenColor : card.getColor();
@@ -183,6 +184,7 @@ public class Game {
     public Optional<Card> drawCard() {
         requirePhase(GamePhase.PLAYING);
         Player player = currentPlayer();
+        closeUnoWindowIfOpponentActs(player);
         List<Card> drawn = drawCards(player, 1);
         if (drawn.isEmpty()) {
             advanceTurn();
@@ -214,6 +216,7 @@ public class Game {
         requirePhase(GamePhase.AWAITING_CHALLENGE_DECISION);
         Player challenger = currentPlayer();
         Player offender = opponent();
+        closeUnoWindowIfOpponentActs(challenger);
         phase = GamePhase.PLAYING;
         if (!lastWildDrawFourLegal) {
             drawCards(offender, WILD_DRAW_FOUR_PENALTY);
@@ -228,28 +231,49 @@ public class Game {
     public void acceptWildDrawFour() {
         requirePhase(GamePhase.AWAITING_CHALLENGE_DECISION);
         Player target = currentPlayer();
+        closeUnoWindowIfOpponentActs(target);
         phase = GamePhase.PLAYING;
         drawCards(target, WILD_DRAW_FOUR_PENALTY);
         advanceTurn();
     }
 
-    /** The current player says UNO before playing their second-to-last card. */
+    /**
+     * The current player says UNO. Official rule: it must be said when playing the second-to-last card,
+     * so it is only allowed with exactly two cards in hand.
+     */
     public void callUno() {
-        currentPlayer().setSaidUno(true);
+        requirePhase(GamePhase.PLAYING, GamePhase.AWAITING_DRAWN_CARD_DECISION);
+        Player player = currentPlayer();
+        if (player.getHand().size() != 2) {
+            throw new IllegalMoveException("You can only say UNO when you are about to play your second-to-last card");
+        }
+        player.setSaidUno(true);
     }
 
-    /** The opponent catches a player who reached one card without saying UNO: they draw two. */
+    /**
+     * The opponent catches a player who reached one card without saying UNO: the offender draws two.
+     *
+     * @throws IllegalMoveException if nobody can be caught
+     */
     public void catchUno() {
-        drawCards(unoOffender, UNO_PENALTY);
+        if (!isUnoCatchable()) {
+            throw new IllegalMoveException("Nobody can be caught: everyone said UNO in time");
+        }
+        Player offender = unoOffender;
         unoOffender = null;
+        drawCards(offender, UNO_PENALTY);
     }
 
+    /**
+     * @return true while a player has one card, did not say UNO and their opponent has not started a
+     *         turn since (official rule: they must be caught before the next player begins)
+     */
     public boolean isUnoCatchable() {
-        return unoOffender != null;
+        return unoOffender != null && unoOffender.getHand().size() == 1;
     }
 
     public Optional<Player> getUnoOffender() {
-        return Optional.ofNullable(unoOffender);
+        return isUnoCatchable() ? Optional.of(unoOffender) : Optional.empty();
     }
 
     /** After a play: a player left with one card who did not say UNO can be caught. */
@@ -257,7 +281,15 @@ public class Game {
         if (player.getHand().size() == 1 && !player.hasSaidUno()) {
             unoOffender = player;
         }
+        // A call to UNO only covers the play it was made for.
         player.setSaidUno(false);
+    }
+
+    /** As soon as the opponent of the offender acts, it is too late to catch them. */
+    private void closeUnoWindowIfOpponentActs(Player actor) {
+        if (unoOffender != null && unoOffender != actor) {
+            unoOffender = null;
+        }
     }
 
     /**
@@ -277,6 +309,10 @@ public class Game {
             Card card = deck.draw();
             player.getHand().add(card);
             drawn.add(card);
+        }
+        if (!drawn.isEmpty()) {
+            // With more cards in hand a previous UNO call no longer applies.
+            player.setSaidUno(false);
         }
         return drawn;
     }
