@@ -2,11 +2,13 @@ package uno.model;
 
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static uno.model.TestDecks.dealing;
 import static uno.model.TestDecks.filler;
@@ -74,5 +76,66 @@ class GameUnoTest {
         game.start();
         keepOnly(alice, size);
         return game;
+    }
+
+    // ----- When UNO can be called and caught ------------------------------------------------------
+
+    /** Boundary values: UNO can only be called with exactly two cards; 1 and 3 are rejected. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3})
+    void callingUnoWithAnotherNumberOfCardsIsRejected(int size) {
+        Game game = startWithAliceHolding(size, RED_3, RED_4, RED_4);
+
+        assertThrows(IllegalMoveException.class, game::callUno);
+        assertFalse(alice.hasSaidUno());
+    }
+
+    @Test
+    void catchingWhenNobodyForgotIsRejected() {
+        Game game = startWithAliceHolding(2, RED_3, RED_4);
+
+        assertThrows(IllegalMoveException.class, game::catchUno);
+    }
+
+    /** Official rule: once the opponent begins their turn it is too late to catch the offender. */
+    @Test
+    void catchWindowClosesWhenTheOpponentActs() {
+        Game game = startWithAliceHolding(2, RED_3, RED_4);
+        game.playCard(0, null);
+
+        game.drawCard();                        // Bob begins his turn
+
+        assertFalse(game.isUnoCatchable());
+        assertEquals(Optional.empty(), game.getUnoOffender());
+        assertThrows(IllegalMoveException.class, game::catchUno);
+    }
+
+    /** After a Skip the offender plays again: the opponent has not begun a turn, so it stays open. */
+    @Test
+    void catchWindowStaysOpenWhileTheOffenderKeepsTheTurn() {
+        Game game = startWithAliceHolding(2, Card.action(Color.RED, CardType.SKIP), RED_4);
+
+        game.playCard(0, null);
+
+        assertTrue(game.isUnoCatchable());
+    }
+
+    /** With more cards in hand an earlier UNO call no longer applies. */
+    @Test
+    void drawingCancelsAnEarlierUnoCall() {
+        Game game = startWithAliceHolding(2, RED_3, RED_4);
+        game.callUno();
+
+        game.drawCard();
+
+        assertFalse(alice.hasSaidUno());
+    }
+
+    @Test
+    void unoCannotBeCalledWhileAChallengeIsPending() {
+        Game game = startWithAliceHolding(3, Card.wildDrawFour(), Card.number(Color.BLUE, 1), Card.number(Color.BLUE, 2));
+        game.playCard(0, Color.BLUE);
+
+        assertThrows(IllegalMoveException.class, game::callUno);
     }
 }
