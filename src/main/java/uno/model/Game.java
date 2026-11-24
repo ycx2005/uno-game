@@ -34,6 +34,7 @@ public class Game {
     private int currentIndex;
     /** Colour that the next card must match; differs from the top card after a wild. */
     private Color activeColor;
+    private Player winner;
     /** Player who reached one card without calling UNO and can still be caught, or null. */
     private Player unoOffender;
     /** Whether the last Wild Draw Four was legal; only used while a challenge is pending. */
@@ -158,6 +159,10 @@ public class Game {
         phase = GamePhase.PLAYING;
         registerUnoState(player);
         applyEffect(card, legalWildDrawFour);
+        if (hand.isEmpty()) {
+            winner = player;
+            phase = GamePhase.FINISHED;
+        }
     }
 
     private void applyEffect(Card card, boolean legalWildDrawFour) {
@@ -352,6 +357,10 @@ public class Game {
 
     public int getDrawPileSize() {
         return deck.size();
+    }
+
+    public Optional<Player> getWinner() {
+        return Optional.ofNullable(winner);
     }
 
     private Player currentPlayer() {
