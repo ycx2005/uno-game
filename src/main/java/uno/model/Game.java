@@ -158,11 +158,15 @@ public class Game {
         activeColor = card.isWild() ? chosenColor : card.getColor();
         phase = GamePhase.PLAYING;
         registerUnoState(player);
-        applyEffect(card, legalWildDrawFour);
+
         if (hand.isEmpty()) {
+            // The round ends immediately: the effect of the last card is not applied.
             winner = player;
+            unoOffender = null;
             phase = GamePhase.FINISHED;
+            return;
         }
+        applyEffect(card, legalWildDrawFour);
     }
 
     private void applyEffect(Card card, boolean legalWildDrawFour) {
