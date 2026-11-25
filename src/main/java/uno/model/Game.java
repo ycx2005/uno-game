@@ -15,7 +15,7 @@ import java.util.Optional;
  * allowed and throws {@link IllegalMoveException} otherwise; all checks happen before any change, so
  * a rejected action never leaves the game half-updated.
  */
-public class Game {
+public class Game implements GameState {
 
     public static final int INITIAL_HAND_SIZE = 7;
     public static final int DRAW_TWO_PENALTY = 2;
