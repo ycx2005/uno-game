@@ -12,6 +12,7 @@ Requires JDK 17+. Gradle is not needed: the wrapper (`gradlew`) downloads it.
 ./gradlew build                               # compiles, runs the tests, checks coverage, builds the jar
 java -jar build/libs/uno-game-1.0.0.jar       # plain text
 java -jar build/libs/uno-game-1.0.0.jar --color   # with ANSI colours (Windows Terminal, macOS, Linux)
+java -jar build/libs/uno-game-1.0.0.jar --gui     # graphical window (Swing)
 ./gradlew run --console=plain --args=--color  # or run it straight from Gradle
 ```
 
@@ -21,6 +22,12 @@ On Windows use `gradlew.bat` instead of `./gradlew`.
 80 % and writes the JaCoCo report to `build/reports/jacoco/test/html/index.html`.
 
 ## How to play
+
+**Window (`--gui`):** click a card to play it (only playable cards are enabled), use *Draw*, *Pass*
+and *UNO!*, and choose the colour of wild cards in the dialog. When the turn changes the hand is
+hidden until the next player clicks *show my hand*.
+
+**Terminal:**
 
 Both players share the keyboard. When the turn changes the screen scrolls away and the next player
 presses Enter, so nobody sees the other hand.
