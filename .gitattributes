@@ -1,3 +1,5 @@
 # Same line endings on Windows, macOS, Linux and CI
 * text=auto eol=lf
 *.pdf binary
+*.bat text eol=crlf
+*.jar binary
