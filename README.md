@@ -6,16 +6,19 @@ architecture.
 
 ## Run
 
-Requires JDK 17+ and Maven 3.9+.
+Requires JDK 17+. Gradle is not needed: the wrapper (`gradlew`) downloads it.
 
 ```bash
-mvn package                                   # compiles, runs the tests, builds the jar
-java -jar target/uno-game-1.0.0.jar           # plain text
-java -jar target/uno-game-1.0.0.jar --color   # with ANSI colours (Windows Terminal, macOS, Linux)
+./gradlew build                               # compiles, runs the tests, checks coverage, builds the jar
+java -jar build/libs/uno-game-1.0.0.jar       # plain text
+java -jar build/libs/uno-game-1.0.0.jar --color   # with ANSI colours (Windows Terminal, macOS, Linux)
+./gradlew run --console=plain --args=--color  # or run it straight from Gradle
 ```
 
-`mvn verify` also checks that line coverage of Model + Controller is at least 80 % and writes the
-JaCoCo report to `target/site/jacoco/index.html`.
+On Windows use `gradlew.bat` instead of `./gradlew`.
+
+`./gradlew check` (part of `build`) also checks that line coverage of Model + Controller is at least
+80 % and writes the JaCoCo report to `build/reports/jacoco/test/html/index.html`.
 
 ## How to play
 
@@ -85,6 +88,6 @@ uno.Main        wiring
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs `mvn verify` (tests + coverage check) on every pull request to `main`
+`.github/workflows/ci.yml` runs `./gradlew build` (tests + coverage check) on every pull request to `main`
 and every push to `main`, and uploads the JaCoCo report as an artifact. With branch protection
 ("Require status checks to pass before merging") a red PR cannot be merged.
